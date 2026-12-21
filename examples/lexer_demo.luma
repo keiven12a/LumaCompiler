@@ -1,0 +1,10 @@
+
+int age = 20;
+float height = 1.75;
+bool is_student = true;
+string name = "Kibrealem";
+
+// Check student age
+if (age >= 18 && is_student) {
+    print(name);
+}
