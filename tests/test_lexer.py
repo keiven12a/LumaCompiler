@@ -1,0 +1,106 @@
+
+from lexer import Lexer, LexerError
+
+
+def test_variable_declaration():
+    source = "int age = 20;"
+
+    tokens = Lexer(source).tokenize()
+
+    expected = [
+        "INT",
+        "IDENTIFIER",
+        "ASSIGN",
+        "INTEGER",
+        "SEMICOLON",
+        "EOF",
+    ]
+
+    actual = [token.type for token in tokens]
+
+    assert actual == expected
+
+
+def test_arithmetic_expression():
+    source = "10 + 5 * 2;"
+
+    tokens = Lexer(source).tokenize()
+
+    expected = [
+        "INTEGER",
+        "PLUS",
+        "INTEGER",
+        "MULTIPLY",
+        "INTEGER",
+        "SEMICOLON",
+        "EOF",
+    ]
+
+    actual = [token.type for token in tokens]
+
+    assert actual == expected
+
+
+def test_boolean_literals():
+    source = "true false"
+
+    tokens = Lexer(source).tokenize()
+
+    assert tokens[0].type == "TRUE"
+    assert tokens[1].type == "FALSE"
+
+
+def test_string_literal():
+    source = '"Hello Luma"'
+
+    tokens = Lexer(source).tokenize()
+
+    assert tokens[0].type == "STRING_LITERAL"
+    assert tokens[0].value == "Hello Luma"
+
+
+def test_comments():
+    source = """
+    // This is a comment
+    int age = 20;
+    """
+
+    tokens = Lexer(source).tokenize()
+
+    assert [token.type for token in tokens] == [
+        "INT",
+        "IDENTIFIER",
+        "ASSIGN",
+        "INTEGER",
+        "SEMICOLON",
+        "EOF",
+    ]
+
+
+def test_longest_match():
+    source = "a == b && c >= d"
+
+    tokens = Lexer(source).tokenize()
+
+    actual = [token.type for token in tokens]
+
+    assert actual == [
+        "IDENTIFIER",
+        "EQUAL",
+        "IDENTIFIER",
+        "AND",
+        "IDENTIFIER",
+        "GREATER_EQUAL",
+        "IDENTIFIER",
+        "EOF",
+    ]
+
+
+def test_invalid_character():
+    source = "int age = 20 @;"
+
+    try:
+        Lexer(source).tokenize()
+        assert False, "Expected LexerError"
+    except LexerError:
+        pass
