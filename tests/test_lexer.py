@@ -179,3 +179,33 @@ def test_invalid_character_error_location():
         assert "line 2" in str(error)
         assert "column 1" in str(error)
 
+
+def test_all_operators():
+    source = "+ - * / % = == != < <= > >= && || ! ->"
+
+    tokens = Lexer(source).tokenize()
+
+    expected = [
+        "PLUS",
+        "MINUS",
+        "MULTIPLY",
+        "DIVIDE",
+        "MODULO",
+        "ASSIGN",
+        "EQUAL",
+        "NOT_EQUAL",
+        "LESS",
+        "LESS_EQUAL",
+        "GREATER",
+        "GREATER_EQUAL",
+        "AND",
+        "OR",
+        "NOT",
+        "ARROW",
+        "EOF",
+    ]
+
+    actual = [token.type for token in tokens]
+
+    assert actual == expected
+
