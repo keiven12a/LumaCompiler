@@ -284,3 +284,19 @@ def test_multiple_lines():
     ]
 
     assert [token.type for token in tokens] == expected_types
+
+
+def test_empty_input():
+    source = ""
+    tokens = Lexer(source).tokenize()
+
+    assert len(tokens) == 1
+    assert tokens[0].type == "EOF"
+
+
+def test_only_comments():
+    source = "// This is a comment\n// Another comment"
+    tokens = Lexer(source).tokenize()
+
+    assert len(tokens) == 1
+    assert tokens[0].type == "EOF"
