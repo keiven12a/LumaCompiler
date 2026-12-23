@@ -249,3 +249,38 @@ def test_keyword_prefixes_are_identifiers():
         "EOF",
     ]
 
+def test_whitespace_is_ignored():
+    source = "int    age\t=\t20;"
+    tokens = Lexer(source).tokenize()
+
+    expected_types = [
+        "INT",
+        "IDENTIFIER",
+        "ASSIGN",
+        "INTEGER",
+        "SEMICOLON",
+        "EOF",
+    ]
+
+    assert [token.type for token in tokens] == expected_types
+
+
+def test_multiple_lines():
+    source = "int age = 20;\nfloat height = 1.75;"
+    tokens = Lexer(source).tokenize()
+
+    expected_types = [
+        "INT",
+        "IDENTIFIER",
+        "ASSIGN",
+        "INTEGER",
+        "SEMICOLON",
+        "FLOAT",
+        "IDENTIFIER",
+        "ASSIGN",
+        "FLOAT_LITERAL",
+        "SEMICOLON",
+        "EOF",
+    ]
+
+    assert [token.type for token in tokens] == expected_types
