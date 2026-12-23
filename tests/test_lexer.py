@@ -152,3 +152,30 @@ def test_identifiers_with_underscores():
     assert actual_values == expected_values
     assert all(token.type == "IDENTIFIER" for token in tokens[:-1])
 
+
+def test_token_line_and_column_tracking():
+    source = "int age = 20;\nfloat height = 1.75;"
+
+    tokens = Lexer(source).tokenize()
+
+    # Check the first token
+    assert tokens[0].type == "INT"
+    assert tokens[0].line == 1
+    assert tokens[0].column == 1
+
+    # Check the second-line token
+    assert tokens[5].type == "FLOAT"
+    assert tokens[5].line == 2
+    assert tokens[5].column == 1
+
+
+def test_invalid_character_error_location():
+    source = "int age = 20;\n@"
+
+    try:
+        Lexer(source).tokenize()
+        assert False, "Expected LexerError"
+    except LexerError as error:
+        assert "line 2" in str(error)
+        assert "column 1" in str(error)
+
