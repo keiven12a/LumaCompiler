@@ -209,3 +209,43 @@ def test_all_operators():
 
     assert actual == expected
 
+
+def test_all_reserved_keywords():
+    source = "fn int float bool string void if else while return print true false"
+
+    tokens = Lexer(source).tokenize()
+
+    expected = [
+        "FN",
+        "INT",
+        "FLOAT",
+        "BOOL",
+        "STRING",
+        "VOID",
+        "IF",
+        "ELSE",
+        "WHILE",
+        "RETURN",
+        "PRINT",
+        "TRUE",
+        "FALSE",
+        "EOF",
+    ]
+
+    actual = [token.type for token in tokens]
+
+    assert actual == expected
+
+
+def test_keyword_prefixes_are_identifiers():
+    source = "integer whileLoop printable"
+
+    tokens = Lexer(source).tokenize()
+
+    assert [token.type for token in tokens] == [
+        "IDENTIFIER",
+        "IDENTIFIER",
+        "IDENTIFIER",
+        "EOF",
+    ]
+
