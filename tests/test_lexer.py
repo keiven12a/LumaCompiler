@@ -104,3 +104,51 @@ def test_invalid_character():
         assert False, "Expected LexerError"
     except LexerError:
         pass
+
+def test_unterminated_string():
+    source = '"Hello Luma'
+
+    try:
+        Lexer(source).tokenize()
+        assert False, "Expected LexerError for unterminated string"
+    except LexerError:
+        pass
+
+
+def test_newline_inside_string():
+    source = '"Hello\nLuma"'
+
+    try:
+        Lexer(source).tokenize()
+        assert False, "Expected LexerError for newline inside string"
+    except LexerError:
+        pass
+
+
+def test_malformed_float():
+    source = "12.abc"
+
+    try:
+        Lexer(source).tokenize()
+        assert False, "Expected LexerError for malformed float"
+    except LexerError:
+        pass
+
+
+def test_identifiers_with_underscores():
+    source = "student_name _total first_name age_2026"
+
+    tokens = Lexer(source).tokenize()
+
+    expected_values = [
+        "student_name",
+        "_total",
+        "first_name",
+        "age_2026",
+    ]
+
+    actual_values = [token.value for token in tokens[:-1]]
+
+    assert actual_values == expected_values
+    assert all(token.type == "IDENTIFIER" for token in tokens[:-1])
+
