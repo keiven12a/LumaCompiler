@@ -1,0 +1,101 @@
+
+import pytest
+
+from lexer import Lexer
+from parser import Parser, ParserError
+from ast_nodes import Program, VariableDeclaration, Literal
+
+
+def test_parse_integer_declaration():
+    source = "int age = 20;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    assert isinstance(ast, Program)
+    assert len(ast.declarations) == 1
+
+    declaration = ast.declarations[0]
+
+    assert isinstance(declaration, VariableDeclaration)
+    assert declaration.variable_type == "int"
+    assert declaration.name == "age"
+    assert isinstance(declaration.initializer, Literal)
+    assert declaration.initializer.value == 20
+
+
+def test_parse_float_declaration():
+    source = "float height = 1.75;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    declaration = ast.declarations[0]
+
+    assert declaration.variable_type == "float"
+    assert declaration.name == "height"
+    assert declaration.initializer.value == 1.75
+
+
+def test_parse_boolean_declaration():
+    source = "bool active = true;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    declaration = ast.declarations[0]
+
+    assert declaration.variable_type == "bool"
+    assert declaration.name == "active"
+    assert declaration.initializer.value is True
+
+
+def test_parse_string_declaration():
+    source = 'string name = "Luma";'
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    declaration = ast.declarations[0]
+
+    assert declaration.variable_type == "string"
+    assert declaration.name == "name"
+    assert declaration.initializer.value == "Luma"
+
+
+def test_parse_uninitialized_declaration():
+    source = "int count;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    declaration = ast.declarations[0]
+
+    assert declaration.variable_type == "int"
+    assert declaration.name == "count"
+    assert declaration.initializer is None
+
+
+def test_parse_multiple_declarations():
+    source = "int age = 20; float height = 1.75;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    assert len(ast.declarations) == 2
+
+
+def test_missing_semicolon():
+    source = "int age = 20"
+
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
+
+
+def test_missing_identifier():
+    source = "int = 20;"
+
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
+
+
+def test_missing_initializer_value():
+    source = "int age = ;"
+
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
+
+
+def test_invalid_declaration_type():
+    source = "unknown age = 20;"
+
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
