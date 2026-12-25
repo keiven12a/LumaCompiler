@@ -3,7 +3,12 @@ import pytest
 
 from lexer import Lexer
 from parser import Parser, ParserError
-from ast_nodes import Program, VariableDeclaration, Literal
+from ast_nodes import (
+    Program,
+    VariableDeclaration,
+    Literal,
+    BinaryExpression,
+)
 
 
 def test_parse_integer_declaration():
@@ -99,3 +104,50 @@ def test_invalid_declaration_type():
 
     with pytest.raises(ParserError):
         Parser(Lexer(source).tokenize()).parse_program()
+
+
+def test_parse_addition():
+    source = "int total = 10 + 5;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "+"
+    assert expression.left.value == 10
+    assert expression.right.value == 5
+
+
+def test_parse_subtraction():
+    source = "int result = 10 - 5;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "-"
+
+
+def test_parse_multiplication():
+    source = "int result = 10 * 5;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "*"
+
+
+def test_operator_precedence():
+    source = "int result = 10 + 5 * 2;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert expression.operator == "+"
+    assert expression.left.value == 10
+
+    assert isinstance(expression.right, BinaryExpression)
+    assert expression.right.operator == "*"
+    assert expression.right.left.value == 5
+    assert expression.right.right.value == 2
