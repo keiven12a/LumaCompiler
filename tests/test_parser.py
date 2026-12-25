@@ -151,3 +151,39 @@ def test_operator_precedence():
     assert expression.right.operator == "*"
     assert expression.right.left.value == 5
     assert expression.right.right.value == 2
+
+
+def test_parenthesized_expression():
+    source = "int result = (10 + 5) * 2;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "*"
+
+    assert isinstance(expression.left, BinaryExpression)
+    assert expression.left.operator == "+"
+    assert expression.left.left.value == 10
+    assert expression.left.right.value == 5
+
+    assert expression.right.value == 2
+
+
+def test_nested_parentheses():
+    source = "int result = ((10 + 5) * 2);"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "*"
+    assert expression.left.operator == "+"
+    assert expression.right.value == 2
+
+
+def test_missing_closing_parenthesis():
+    source = "int result = (10 + 5;"
+    
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
