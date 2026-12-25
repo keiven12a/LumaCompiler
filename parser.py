@@ -4,8 +4,8 @@ from ast_nodes import (
     VariableDeclaration,
     Literal,
     Identifier,
+    BinaryExpression,
 )
-
 
 class ParserError(Exception):
     """Raised when the parser encounters invalid syntax."""
@@ -84,7 +84,43 @@ class Parser:
         )
 
     def parse_expression(self):
-        """Parse a basic expression."""
+        """Parse an arithmetic expression."""
+        return self.parse_additive()
+
+    def parse_additive(self):
+        """Parse addition and subtraction."""
+        left = self.parse_multiplicative()
+
+        while self.check("PLUS") or self.check("MINUS"):
+            operator = self.current_token().value
+            self.advance()
+
+            right = self.parse_multiplicative()
+
+            left = BinaryExpression(left, operator, right)
+
+        return left
+
+    def parse_multiplicative(self):
+        """Parse multiplication, division, and modulo."""
+        left = self.parse_primary()
+
+        while (
+            self.check("MULTIPLY")
+            or self.check("DIVIDE")
+            or self.check("MODULO")
+        ):
+            operator = self.current_token().value
+            self.advance()
+
+            right = self.parse_primary()
+
+            left = BinaryExpression(left, operator, right)
+
+        return left
+
+    def parse_primary(self):
+        """Parse literals and identifiers."""
         token = self.current_token()
 
         if token.type in (
