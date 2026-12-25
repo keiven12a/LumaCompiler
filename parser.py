@@ -119,10 +119,22 @@ class Parser:
 
         return left
 
+    
     def parse_primary(self):
-        """Parse literals and identifiers."""
+        """Parse literals, identifiers, and parenthesized expressions."""
         token = self.current_token()
 
+        # Parse parenthesized expressions
+        if self.check("LPAREN"):
+            self.advance()
+
+            expression = self.parse_expression()
+
+            self.expect("RPAREN")
+
+            return expression
+
+        # Parse literals
         if token.type in (
             "INTEGER",
             "FLOAT_LITERAL",
@@ -133,6 +145,7 @@ class Parser:
             self.advance()
             return Literal(token.value)
 
+        # Parse identifiers
         if token.type == "IDENTIFIER":
             self.advance()
             return Identifier(token.value)
