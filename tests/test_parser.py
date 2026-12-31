@@ -8,6 +8,7 @@ from ast_nodes import (
     VariableDeclaration,
     Literal,
     BinaryExpression,
+    UnaryExpression,
 )
 
 
@@ -187,3 +188,50 @@ def test_missing_closing_parenthesis():
     
     with pytest.raises(ParserError):
         Parser(Lexer(source).tokenize()).parse_program()
+
+
+def test_parse_unary_minus():
+    source = "int temperature = -10;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, UnaryExpression)
+    assert expression.operator == "-"
+    assert expression.operand.value == 10
+
+
+def test_parse_logical_not():
+    source = "bool result = !true;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, UnaryExpression)
+    assert expression.operator == "!"
+    assert expression.operand.value is True
+
+
+def test_parse_nested_unary_operators():
+    source = "int result = --10;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, UnaryExpression)
+    assert expression.operator == "-"
+    assert isinstance(expression.operand, UnaryExpression)
+    assert expression.operand.operator == "-"
+    assert expression.operand.operand.value == 10
+
+
+def test_parse_unary_with_parentheses():
+    source = "int result = -(5 + 3);"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, UnaryExpression)
+    assert expression.operator == "-"
+    assert isinstance(expression.operand, BinaryExpression)
+    assert expression.operand.operator == "+"
