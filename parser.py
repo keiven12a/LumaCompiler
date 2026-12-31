@@ -5,6 +5,7 @@ from ast_nodes import (
     Literal,
     Identifier,
     BinaryExpression,
+    UnaryExpression,
 )
 
 class ParserError(Exception):
@@ -101,9 +102,10 @@ class Parser:
 
         return left
 
+   
     def parse_multiplicative(self):
         """Parse multiplication, division, and modulo."""
-        left = self.parse_primary()
+        left = self.parse_unary()
 
         while (
             self.check("MULTIPLY")
@@ -113,11 +115,24 @@ class Parser:
             operator = self.current_token().value
             self.advance()
 
-            right = self.parse_primary()
+            right = self.parse_unary()
 
             left = BinaryExpression(left, operator, right)
 
         return left
+
+    def parse_unary(self):
+        """Parse unary minus and logical NOT."""
+        if self.check("MINUS") or self.check("NOT"):
+            operator = self.current_token().value
+            self.advance()
+
+            operand = self.parse_unary()
+
+            return UnaryExpression(operator, operand)
+
+        return self.parse_primary()
+
 
     
     def parse_primary(self):
