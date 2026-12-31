@@ -295,3 +295,60 @@ def test_parse_not_equal():
 
     assert isinstance(expression, BinaryExpression)
     assert expression.operator == "!="
+
+
+def test_comparison_operator_precedence():
+    source = "bool result = age + 5 >= 18;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == ">="
+
+    assert isinstance(expression.left, BinaryExpression)
+    assert expression.left.operator == "+"
+
+    assert expression.left.left.name == "age"
+    assert expression.left.right.value == 5
+    assert expression.right.value == 18
+
+def test_parse_logical_and():
+    source = "bool result = true && false;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "&&"
+
+
+def test_parse_logical_or():
+    source = "bool result = true || false;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "||"
+
+
+def test_logical_and_has_higher_precedence_than_or():
+    source = "bool result = true || false && true;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert expression.operator == "||"
+    assert expression.right.operator == "&&"
+
+
+def test_parse_combined_comparison_and_logical_operators():
+    source = "bool result = age >= 18 && age <= 60;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert expression.operator == "&&"
+    assert expression.left.operator == ">="
+    assert expression.right.operator == "<="
