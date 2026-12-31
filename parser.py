@@ -8,6 +8,7 @@ from ast_nodes import (
     UnaryExpression,
 )
 
+
 class ParserError(Exception):
     """Raised when the parser encounters invalid syntax."""
     pass
@@ -84,10 +85,33 @@ class Parser:
             initializer
         )
 
-    
     def parse_expression(self):
-        """Parse comparison and arithmetic expressions."""
-        return self.parse_comparison()
+        """Parse logical expressions."""
+        return self.parse_logical_or()
+
+    def parse_logical_or(self):
+        """Parse logical OR expressions."""
+        left = self.parse_logical_and()
+
+        while self.check("OR"):
+            operator = self.current_token().value
+            self.advance()
+            right = self.parse_logical_and()
+            left = BinaryExpression(left, operator, right)
+
+        return left
+
+    def parse_logical_and(self):
+        """Parse logical AND expressions."""
+        left = self.parse_comparison()
+
+        while self.check("AND"):
+            operator = self.current_token().value
+            self.advance()
+            right = self.parse_comparison()
+            left = BinaryExpression(left, operator, right)
+
+        return left
 
     def parse_comparison(self):
         """Parse comparison operators."""
@@ -110,7 +134,6 @@ class Parser:
 
         return left
 
-
     def parse_additive(self):
         """Parse addition and subtraction."""
         left = self.parse_multiplicative()
@@ -125,7 +148,6 @@ class Parser:
 
         return left
 
-   
     def parse_multiplicative(self):
         """Parse multiplication, division, and modulo."""
         left = self.parse_unary()
@@ -156,13 +178,10 @@ class Parser:
 
         return self.parse_primary()
 
-
-    
     def parse_primary(self):
         """Parse literals, identifiers, and parenthesized expressions."""
         token = self.current_token()
 
-        # Parse parenthesized expressions
         if self.check("LPAREN"):
             self.advance()
 
@@ -172,7 +191,6 @@ class Parser:
 
             return expression
 
-        # Parse literals
         if token.type in (
             "INTEGER",
             "FLOAT_LITERAL",
@@ -183,7 +201,6 @@ class Parser:
             self.advance()
             return Literal(token.value)
 
-        # Parse identifiers
         if token.type == "IDENTIFIER":
             self.advance()
             return Identifier(token.value)
