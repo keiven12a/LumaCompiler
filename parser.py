@@ -84,9 +84,32 @@ class Parser:
             initializer
         )
 
+    
     def parse_expression(self):
-        """Parse an arithmetic expression."""
-        return self.parse_additive()
+        """Parse comparison and arithmetic expressions."""
+        return self.parse_comparison()
+
+    def parse_comparison(self):
+        """Parse comparison operators."""
+        left = self.parse_additive()
+
+        while (
+            self.check("LESS")
+            or self.check("GREATER")
+            or self.check("LESS_EQUAL")
+            or self.check("GREATER_EQUAL")
+            or self.check("EQUAL")
+            or self.check("NOT_EQUAL")
+        ):
+            operator = self.current_token().value
+            self.advance()
+
+            right = self.parse_additive()
+
+            left = BinaryExpression(left, operator, right)
+
+        return left
+
 
     def parse_additive(self):
         """Parse addition and subtraction."""
