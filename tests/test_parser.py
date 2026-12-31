@@ -235,3 +235,63 @@ def test_parse_unary_with_parentheses():
     assert expression.operator == "-"
     assert isinstance(expression.operand, BinaryExpression)
     assert expression.operand.operator == "+"
+
+
+def test_parse_less_than():
+    source = "bool result = age < 18;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "<"
+
+
+def test_parse_greater_than():
+    source = "bool result = age > 18;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == ">"
+
+
+def test_parse_less_equal():
+    source = "bool result = age <= 18;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "<="
+
+
+def test_parse_greater_equal():
+    source = "bool result = age >= 18;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == ">="
+
+
+def test_parse_equal():
+    source = "bool result = x == y;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "=="
+
+
+def test_parse_not_equal():
+    source = "bool result = x != y;"
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    expression = ast.declarations[0].initializer
+
+    assert isinstance(expression, BinaryExpression)
+    assert expression.operator == "!="
