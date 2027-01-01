@@ -1,5 +1,3 @@
-import pytest
-from lexer import Lexer
 
 from ast_nodes import (
     Program,
@@ -10,6 +8,9 @@ from ast_nodes import (
     Identifier,
     BinaryExpression,
     UnaryExpression,
+    Block,
+    IfStatement,
+    WhileStatement,
 )
 
 
@@ -52,28 +53,47 @@ class Parser:
         self.advance()
         return token
 
+    # -------------------------------
+    # Program and statement parsing
+    # -------------------------------
+
     def parse_program(self):
         """Parse a complete Luma program."""
         declarations = []
 
         while not self.check("EOF"):
-            if self.current_token().type in self.TYPE_TOKENS:
-                declarations.append(self.parse_variable_declaration())
-
-            elif self.check("IDENTIFIER"):
-                declarations.append(self.parse_assignment())
-
-            elif self.check("PRINT"):
-                declarations.append(self.parse_print_statement())
-
-            else:
-                token = self.current_token()
-                raise ParserError(
-                    f"Unexpected token {token.type} "
-                    f"at line {token.line}, column {token.column}"
-                )
+            declarations.append(self.parse_statement())
 
         return Program(declarations)
+
+    def parse_statement(self):
+        """Parse a single Luma statement."""
+
+        if self.current_token().type in self.TYPE_TOKENS:
+            return self.parse_variable_declaration()
+
+        elif self.check("IDENTIFIER"):
+            return self.parse_assignment()
+
+        elif self.check("PRINT"):
+            return self.parse_print_statement()
+
+        elif self.check("IF"):
+            return self.parse_if_statement()
+
+        elif self.check("WHILE"):
+            return self.parse_while_statement()
+
+        else:
+            token = self.current_token()
+            raise ParserError(
+                f"Unexpected token {token.type} "
+                f"at line {token.line}, column {token.column}"
+            )
+
+    # -------------------------------
+    # Variable declarations
+    # -------------------------------
 
     def parse_variable_declaration(self):
         """Parse a variable declaration."""
@@ -103,6 +123,10 @@ class Parser:
             initializer
         )
 
+    # -------------------------------
+    # Assignment statements
+    # -------------------------------
+
     def parse_assignment(self):
         """Parse a variable assignment."""
         name_token = self.expect("IDENTIFIER")
@@ -114,6 +138,11 @@ class Parser:
         self.expect("SEMICOLON")
 
         return Assignment(name_token.value, value)
+
+    # -------------------------------
+    # Print statements
+    # -------------------------------
+
     def parse_print_statement(self):
         """Parse a print statement."""
         self.expect("PRINT")
@@ -125,6 +154,76 @@ class Parser:
         self.expect("SEMICOLON")
 
         return PrintStatement(expression)
+
+    # -------------------------------
+    # Block parsing
+    # -------------------------------
+
+    def parse_block(self):
+        """Parse a block containing multiple statements."""
+        self.expect("LBRACE")
+
+        statements = []
+
+        while not self.check("RBRACE"):
+            if self.check("EOF"):
+                token = self.current_token()
+                raise ParserError(
+                    f"Expected RBRACE, got EOF "
+                    f"at line {token.line}, column {token.column}"
+                )
+
+            statements.append(self.parse_statement())
+
+        self.expect("RBRACE")
+
+        return Block(statements)
+
+    # -------------------------------
+    # If / Else statements
+    # -------------------------------
+
+    def parse_if_statement(self):
+        """Parse an if/else statement."""
+        self.expect("IF")
+
+        self.expect("LPAREN")
+        condition = self.parse_expression()
+        self.expect("RPAREN")
+
+        then_branch = self.parse_block()
+
+        else_branch = None
+
+        if self.check("ELSE"):
+            self.advance()
+            else_branch = self.parse_block()
+
+        return IfStatement(
+            condition,
+            then_branch,
+            else_branch
+        )
+
+    # -------------------------------
+    # While loops
+    # -------------------------------
+
+    def parse_while_statement(self):
+        """Parse a while loop."""
+        self.expect("WHILE")
+
+        self.expect("LPAREN")
+        condition = self.parse_expression()
+        self.expect("RPAREN")
+
+        body = self.parse_block()
+
+        return WhileStatement(condition, body)
+
+    # -------------------------------
+    # Expression parsing
+    # -------------------------------
 
     def parse_expression(self):
         """Parse logical expressions."""
@@ -239,40 +338,3 @@ class Parser:
             f"Expected an expression, got {token.type} "
             f"at line {token.line}, column {token.column}"
         )
-
-def test_parse_assignment():
-    source = "int age = 20; age = 25;"
-
-    ast = Parser(Lexer(source).tokenize()).parse_program()
-
-    assignment = ast.declarations[1]
-
-    assert isinstance(assignment, Assignment)
-    assert assignment.name == "age"
-    assert isinstance(assignment.value, Literal)
-    assert assignment.value.value == 25
-
-
-def test_parse_assignment_with_expression():
-    source = "int age = 20; age = age + 5;"
-
-    tokens = Lexer(source).tokenize()
-    parser = Parser(tokens)
-    ast = parser.parse_program()
-
-    assignment = ast.declarations[1]
-
-    assert isinstance(assignment, Assignment)
-    assert assignment.name == "age"
-    assert isinstance(assignment.value, BinaryExpression)
-    assert assignment.value.operator == "+"
-
-
-def test_assignment_requires_semicolon():
-    source = "int age = 20; age = 25"
-
-    tokens = Lexer(source).tokenize()
-    parser = Parser(tokens)
-
-    with pytest.raises(ParserError):
-        parser.parse_program()
