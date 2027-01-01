@@ -1,9 +1,11 @@
 import pytest
 from lexer import Lexer
+
 from ast_nodes import (
     Program,
     VariableDeclaration,
     Assignment,
+    PrintStatement,
     Literal,
     Identifier,
     BinaryExpression,
@@ -61,6 +63,9 @@ class Parser:
             elif self.check("IDENTIFIER"):
                 declarations.append(self.parse_assignment())
 
+            elif self.check("PRINT"):
+                declarations.append(self.parse_print_statement())
+
             else:
                 token = self.current_token()
                 raise ParserError(
@@ -109,6 +114,17 @@ class Parser:
         self.expect("SEMICOLON")
 
         return Assignment(name_token.value, value)
+    def parse_print_statement(self):
+        """Parse a print statement."""
+        self.expect("PRINT")
+        self.expect("LPAREN")
+
+        expression = self.parse_expression()
+
+        self.expect("RPAREN")
+        self.expect("SEMICOLON")
+
+        return PrintStatement(expression)
 
     def parse_expression(self):
         """Parse logical expressions."""
