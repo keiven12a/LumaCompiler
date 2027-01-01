@@ -65,3 +65,24 @@ class UnaryExpression(ASTNode):
 @dataclass
 class PrintStatement(ASTNode):
     expression: ASTNode
+
+# Represents a block of statements
+# Example: { print("Hello"); }
+@dataclass
+class Block(ASTNode):
+    statements: list = field(default_factory=list)
+
+
+# Represents an if/else statement
+@dataclass
+class IfStatement(ASTNode):
+    condition: ASTNode
+    then_branch: Block
+    else_branch: Block = None
+
+
+# Represents a while loop
+@dataclass
+class WhileStatement(ASTNode):
+    condition: ASTNode
+    body: Block
