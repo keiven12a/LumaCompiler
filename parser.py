@@ -1,7 +1,9 @@
-
+import pytest
+from lexer import Lexer
 from ast_nodes import (
     Program,
     VariableDeclaration,
+    Assignment,
     Literal,
     Identifier,
     BinaryExpression,
@@ -53,7 +55,18 @@ class Parser:
         declarations = []
 
         while not self.check("EOF"):
-            declarations.append(self.parse_variable_declaration())
+            if self.current_token().type in self.TYPE_TOKENS:
+                declarations.append(self.parse_variable_declaration())
+
+            elif self.check("IDENTIFIER"):
+                declarations.append(self.parse_assignment())
+
+            else:
+                token = self.current_token()
+                raise ParserError(
+                    f"Unexpected token {token.type} "
+                    f"at line {token.line}, column {token.column}"
+                )
 
         return Program(declarations)
 
@@ -84,6 +97,18 @@ class Parser:
             name_token.value,
             initializer
         )
+
+    def parse_assignment(self):
+        """Parse a variable assignment."""
+        name_token = self.expect("IDENTIFIER")
+
+        self.expect("ASSIGN")
+
+        value = self.parse_expression()
+
+        self.expect("SEMICOLON")
+
+        return Assignment(name_token.value, value)
 
     def parse_expression(self):
         """Parse logical expressions."""
@@ -127,9 +152,7 @@ class Parser:
         ):
             operator = self.current_token().value
             self.advance()
-
             right = self.parse_additive()
-
             left = BinaryExpression(left, operator, right)
 
         return left
@@ -141,9 +164,7 @@ class Parser:
         while self.check("PLUS") or self.check("MINUS"):
             operator = self.current_token().value
             self.advance()
-
             right = self.parse_multiplicative()
-
             left = BinaryExpression(left, operator, right)
 
         return left
@@ -159,9 +180,7 @@ class Parser:
         ):
             operator = self.current_token().value
             self.advance()
-
             right = self.parse_unary()
-
             left = BinaryExpression(left, operator, right)
 
         return left
@@ -171,9 +190,7 @@ class Parser:
         if self.check("MINUS") or self.check("NOT"):
             operator = self.current_token().value
             self.advance()
-
             operand = self.parse_unary()
-
             return UnaryExpression(operator, operand)
 
         return self.parse_primary()
@@ -184,11 +201,8 @@ class Parser:
 
         if self.check("LPAREN"):
             self.advance()
-
             expression = self.parse_expression()
-
             self.expect("RPAREN")
-
             return expression
 
         if token.type in (
@@ -209,3 +223,40 @@ class Parser:
             f"Expected an expression, got {token.type} "
             f"at line {token.line}, column {token.column}"
         )
+
+def test_parse_assignment():
+    source = "int age = 20; age = 25;"
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    assignment = ast.declarations[1]
+
+    assert isinstance(assignment, Assignment)
+    assert assignment.name == "age"
+    assert isinstance(assignment.value, Literal)
+    assert assignment.value.value == 25
+
+
+def test_parse_assignment_with_expression():
+    source = "int age = 20; age = age + 5;"
+
+    tokens = Lexer(source).tokenize()
+    parser = Parser(tokens)
+    ast = parser.parse_program()
+
+    assignment = ast.declarations[1]
+
+    assert isinstance(assignment, Assignment)
+    assert assignment.name == "age"
+    assert isinstance(assignment.value, BinaryExpression)
+    assert assignment.value.operator == "+"
+
+
+def test_assignment_requires_semicolon():
+    source = "int age = 20; age = 25"
+
+    tokens = Lexer(source).tokenize()
+    parser = Parser(tokens)
+
+    with pytest.raises(ParserError):
+        parser.parse_program()
