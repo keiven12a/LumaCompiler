@@ -10,6 +10,9 @@ from ast_nodes import (
     Literal,
     BinaryExpression,
     UnaryExpression,
+    IfStatement,
+    WhileStatement,
+    Block,
 )
 
 
@@ -420,3 +423,52 @@ def test_parse_print_expression():
     assert isinstance(statement, PrintStatement)
     assert isinstance(statement.expression, BinaryExpression)
     assert statement.expression.operator == "+"      
+
+def test_parse_if_statement():
+    source = """
+    int age = 20;
+    if (age >= 18) {
+        print(age);
+    }
+    """
+
+    program = Parser(Lexer(source).tokenize()).parse_program()
+
+    assert isinstance(program.declarations[1], IfStatement)
+    assert program.declarations[1].else_branch is None
+
+
+def test_parse_if_else_statement():
+    source = """
+    int age = 20;
+    if (age >= 18) {
+        print(age);
+    } else {
+        print(0);
+    }
+    """
+
+    program = Parser(Lexer(source).tokenize()).parse_program()
+
+    statement = program.declarations[1]
+
+    assert isinstance(statement, IfStatement)
+    assert isinstance(statement.then_branch, Block)
+    assert isinstance(statement.else_branch, Block)
+
+
+def test_parse_while_statement():
+    source = """
+    int age = 20;
+    while (age < 25) {
+        age = age + 1;
+    }
+    """
+
+    program = Parser(Lexer(source).tokenize()).parse_program()
+
+    statement = program.declarations[1]
+
+    assert isinstance(statement, WhileStatement)
+    assert isinstance(statement.body, Block)
+    assert len(statement.body.statements) == 1   
