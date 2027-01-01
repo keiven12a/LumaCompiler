@@ -6,6 +6,7 @@ from ast_nodes import (
     Program,
     VariableDeclaration,
     Assignment,
+    PrintStatement,
     Literal,
     BinaryExpression,
     UnaryExpression,
@@ -384,3 +385,38 @@ def test_assignment_requires_semicolon():
 
     with pytest.raises(ParserError):
         Parser(Lexer(source).tokenize()).parse_program()
+
+def test_parse_print_integer():
+    source = "print(25);"
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    statement = ast.declarations[0]
+
+    assert isinstance(statement, PrintStatement)
+    assert isinstance(statement.expression, Literal)
+    assert statement.expression.value == 25
+
+
+def test_parse_print_string():
+    source = 'print("Hello, Luma!");'
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    statement = ast.declarations[0]
+
+    assert isinstance(statement, PrintStatement)
+    assert isinstance(statement.expression, Literal)
+    assert statement.expression.value == "Hello, Luma!"
+
+
+def test_parse_print_expression():
+    source = "print(age + 5);"
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    statement = ast.declarations[0]
+
+    assert isinstance(statement, PrintStatement)
+    assert isinstance(statement.expression, BinaryExpression)
+    assert statement.expression.operator == "+"      
