@@ -1,11 +1,11 @@
-
 import pytest
-
 from lexer import Lexer
 from parser import Parser, ParserError
+
 from ast_nodes import (
     Program,
     VariableDeclaration,
+    Assignment,
     Literal,
     BinaryExpression,
     UnaryExpression,
@@ -352,3 +352,35 @@ def test_parse_combined_comparison_and_logical_operators():
     assert expression.operator == "&&"
     assert expression.left.operator == ">="
     assert expression.right.operator == "<="
+
+def test_parse_assignment():
+    source = "int age = 20; age = 25;"
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    assignment = ast.declarations[1]
+
+    assert isinstance(assignment, Assignment)
+    assert assignment.name == "age"
+    assert isinstance(assignment.value, Literal)
+    assert assignment.value.value == 25
+
+
+def test_parse_assignment_with_expression():
+    source = "int age = 20; age = age + 5;"
+
+    ast = Parser(Lexer(source).tokenize()).parse_program()
+
+    assignment = ast.declarations[1]
+
+    assert isinstance(assignment, Assignment)
+    assert assignment.name == "age"
+    assert isinstance(assignment.value, BinaryExpression)
+    assert assignment.value.operator == "+"
+
+
+def test_assignment_requires_semicolon():
+    source = "int age = 20; age = 25"
+
+    with pytest.raises(ParserError):
+        Parser(Lexer(source).tokenize()).parse_program()
